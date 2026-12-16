@@ -264,7 +264,7 @@ small.tag{white-space:nowrap}
 const Snd=(()=>{
   let ac=null,master,bus,duck,filt,fx,mode='off',want='lobby',step=0,next=0,timer=null,bidAt=0,nb=null;
   // 음량 단계: 끔 / 작게 / 보통 / 크게 (기본: 작게)
-  const LV=[0,.18,.32,.5], LN=['소리 끔','소리 작게','소리 보통','소리 크게'];
+  const LV=[0,.3,.5,.75], LN=['소리 끔','소리 작게','소리 보통','소리 크게'];
   let lv=1; try{const x=localStorage.getItem('ta-sound-lv');if(x!=null)lv=Math.max(0,Math.min(3,+x||0));else if(localStorage.getItem('ta-sound')==='off')lv=0}catch(e){}
   let on=lv>0;
   const N=m=>440*Math.pow(2,(m-69)/12);
@@ -284,7 +284,14 @@ const Snd=(()=>{
     fx=ac.createGain(); fx.gain.value=.9; fx.connect(master);
     timer=setInterval(sched,25);
   }
-  function unlock(){ init(); if(ac&&ac.state!=='running') ac.resume().catch(()=>{}) }
+  // iOS: 무음 모드에서도 소리가 나도록 무음 오디오를 같이 틀어 오디오 세션을 '재생'으로 바꾼다
+  let silent=null;
+  function unlock(){
+    init(); if(!ac) return;
+    if(ac.state!=='running') ac.resume().catch(()=>{});
+    try{ if(!silent){silent=new Audio('data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YcgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==');silent.loop=true;silent.setAttribute('playsinline','')} silent.play().catch(()=>{}) }catch(e){}
+    try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}
+  }
   function osc(f,t,d,{type='sawtooth',vol=.1,dest=duck,attack=.004,cut=0,q=1,detune=0,glide=0,rel=0}={}){
     const g=ac.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack);
     g.gain.setValueAtTime(vol,t+Math.max(attack,d-rel)); g.gain.exponentialRampToValueAtTime(.0001,t+d);
@@ -395,10 +402,13 @@ const Snd=(()=>{
     if(master) master.gain.setTargetAtTime(LV[lv],ac.currentTime,.05);
     if(on&&!was&&ac){const m=want;mode='';setMode(m)}
   }
-  const first=()=>{ if(on){unlock();const m=want;mode='';setMode(m)} removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true) };
-  addEventListener('pointerdown',first,true); addEventListener('keydown',first,true);
+  // 첫 터치·클릭·키 입력 때 오디오 켜기. 실제로 켜질 때까지 계속 시도 (iOS는 터치를 뗄 때만 켜짐)
+  const EV=['pointerdown','pointerup','touchend','click','keydown'];
+  const first=()=>{ if(!on) return; unlock(); if(ac&&mode==='off'&&want!=='off'){const m=want;mode='';setMode(m)} if(ac&&ac.state==='running') EV.forEach(e=>removeEventListener(e,first,true)) };
+  EV.forEach(e=>addEventListener(e,first,true));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&ac&&on) ac.resume().catch(()=>{}) });
   // 버튼 한 번 누를 때마다 끔 → 작게 → 보통 → 크게 → 끔
-  return {mode:setMode,play,toggle:()=>setLevel((lv+1)%4),isOn:()=>on,label:()=>LN[lv]};
+  return {mode:setMode,play,toggle:()=>setLevel((lv+1)%4),isOn:()=>on,label:()=>LN[lv],state:()=>ac?ac.state:'none'};
 })();
 </script>
 <script src="/socket.io/socket.io.js"></script>
