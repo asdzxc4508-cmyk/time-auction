@@ -278,25 +278,25 @@ const Snd=(()=>{
     ac=new C();
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4; comp.connect(ac.destination);
     master=ac.createGain(); master.gain.value=LV[lv]; master.connect(comp);
-    filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; filt.Q.value=2; filt.connect(master);
+    filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; filt.Q.value=.7; filt.connect(master);
     duck=ac.createGain(); duck.connect(filt);           // 킥에 맞춰 출렁이는 신스 (사이드체인 느낌)
     bus=ac.createGain(); bus.gain.value=.55; bus.connect(filt); // 킥, 하이햇 (덕킹 안 받음)
     fx=ac.createGain(); fx.gain.value=.9; fx.connect(master);
-    timer=setInterval(sched,25);
+    timer=setInterval(sched,40);
   }
   // iOS: 무음 모드에서도 소리가 나도록 무음 오디오를 같이 틀어 오디오 세션을 '재생'으로 바꾼다
   let silent=null;
   function unlock(){
     init(); if(!ac) return;
     if(ac.state!=='running') ac.resume().catch(()=>{});
-    try{ if(!silent){silent=new Audio('data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YcgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==');silent.loop=true;silent.setAttribute('playsinline','')} silent.play().catch(()=>{}) }catch(e){}
+    try{ if(!silent){silent=new Audio('data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YcgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==');silent.setAttribute('playsinline','');silent.play().catch(()=>{})} }catch(e){}
     try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}
   }
   function osc(f,t,d,{type='sawtooth',vol=.1,dest=duck,attack=.004,cut=0,q=1,detune=0,glide=0,rel=0}={}){
     const g=ac.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack);
     g.gain.setValueAtTime(vol,t+Math.max(attack,d-rel)); g.gain.exponentialRampToValueAtTime(.0001,t+d);
     let out=g;
-    if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(cut*2.5,t);fl.frequency.exponentialRampToValueAtTime(cut,t+Math.min(d,.25));fl.connect(g);out=fl}
+    if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(cut*1.6,t);fl.frequency.exponentialRampToValueAtTime(cut,t+Math.min(d,.25));fl.connect(g);out=fl}
     const vs=detune?[-detune,detune]:[0];
     vs.forEach(dt=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=dt;
       if(glide)o.frequency.exponentialRampToValueAtTime(glide,t+d);o.connect(out);o.start(t);o.stop(t+d+.05)});
@@ -312,10 +312,10 @@ const Snd=(()=>{
     osc(160,t,.22,{type:'sine',vol:v,glide:42,dest,attack:.002});
     noise(t,.015,{vol:.15,hp:3000,dest});
     // 사이드체인: 킥이 칠 때 신스를 눌렀다가 풀어준다
-    if(dest===bus){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.25,t);duck.gain.linearRampToValueAtTime(1,t+.18)}
+    if(dest===bus){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(1,t);duck.gain.linearRampToValueAtTime(.4,t+.01);duck.gain.linearRampToValueAtTime(1,t+.17)}
   }
   const clap=(t,v=.22)=>{noise(t,.12,{vol:v,bp:1400});noise(t+.012,.1,{vol:v*.7,bp:1600})};
-  const hat=(t,open,v=.07)=>noise(t,open?.11:.03,{vol:v,hp:open?7500:9000});
+  const hat=(t,open,v=.07)=>noise(t,open?.09:.025,{vol:v*.7,hp:open?5500:6500});
 
   function bpmNow(){
     if(mode==='bid') return Math.min(168,128+(performance.now()-bidAt)/1000*1.2);
@@ -333,7 +333,7 @@ const Snd=(()=>{
   ];
   function sched(){
     if(!ac||mode==='off') return;
-    while(next<ac.currentTime+.12){
+    while(next<ac.currentTime+.3){
       const sp=60/bpmNow()/4, s=step%16, bar8=Math.floor(step/16)%8, bar=bar8%4, t=next, ch=CH[bar], r=ROOT[bar];
       const el=(performance.now()-bidAt)/1000;
       if(mode==='lobby'){
@@ -343,22 +343,22 @@ const Snd=(()=>{
         if(fill) clap(t,.06+(s-8)*.02);                    // 스네어 롤 필인
         if(s===15&&bar8===7) noise(t,.4,{vol:.12,hp:3000}); // 다음 마디 들어가기 전 휙
         if(s%2===1) hat(t,s%4===3,s%4===3?.07:.05); else hat(t,false,.025);
-        if(BASS[s]) osc(N(r+OCT[s]),t,sp*1.3,{vol:.17,cut:500+(OCT[s]?300:0),q:7,detune:6});
-        if(bar8>=2) for(const [st,ci,o] of RIFF[bar]) if(st===s) osc(N(ch[ci]+12+o*12),t,sp*(st%4===2?1:1.8),{type:'square',vol:.05,cut:3200,q:3,detune:9});
+        if(BASS[s]) osc(N(r+OCT[s]),t,sp*1.3,{vol:.17,cut:500+(OCT[s]?300:0),q:2,detune:6});
+        if(bar8>=2) for(const [st,ci,o] of RIFF[bar]) if(st===s) osc(N(ch[ci]+12+o*12),t,sp*(st%4===2?1:1.8),{type:'square',vol:.05,cut:2400,q:1,detune:9});
         if(s===0&&bar8%2===0) osc(N(ch[0]),t,sp*30,{vol:.03,attack:.3,cut:1600,detune:14,rel:.5});
         if(s===0&&bar8===0) noise(t,1.2,{vol:.07,hp:4000});   // 크래시
       }else if(mode==='ready'){
         if(s===0||s===3||s===8||s===11) kick(t,s%8?.5:.75);  // 두근-두근
         hat(t,false,s%2?.03:.015);
-        if(s%2===0) osc(N(r),t,sp*1.2,{vol:.1,cut:260,q:6,detune:6});
+        if(s%2===0) osc(N(r),t,sp*1.2,{vol:.1,cut:260,q:1.5,detune:6});
         if(s===0&&bar===0) osc(N(r+36),t,sp*60,{type:'square',vol:.018,attack:1.5,cut:1200,detune:12});
       }else if(mode==='bid'){
         const tense=Math.min(1,el/30), bb=Math.floor(step/32)%2;   // 2마디마다 D ↔ E♭ (반음 긴장)
         const root=38+bb;
         if(s%4===0) kick(t);
         if(s===4||s===12) clap(t,.2);
-        osc(N(root+(s%4===2?12:0)),t,sp*.9,{vol:.13,cut:420+tense*1500,q:8,detune:7});  // 16분 굴러가는 베이스
-        if(s%4===2||s===7||s===15) { const st=bb?[63,67,70]:[62,65,69]; st.forEach(m=>osc(N(m+12),t,sp*.8,{type:'square',vol:.03+tense*.015,cut:1800+tense*4000,q:2,detune:10})); } // 엇박 스탭
+        osc(N(root+(s%4===2?12:0)),t,sp*.9,{vol:.13,cut:420+tense*1500,q:2.5,detune:7});  // 16분 굴러가는 베이스
+        if(s%4===2||s===7||s===15) { const st=bb?[63,67,70]:[62,65,69]; st.forEach(m=>osc(N(m+12),t,sp*.8,{type:'square',vol:.03+tense*.015,cut:1500+tense*2500,q:1,detune:10})); } // 엇박 스탭
         hat(t,s%4===2,.03+tense*.04);
         const roll=el<10?0:el<20?4:el<30?2:1;            // 오래 버틸수록 스네어가 촘촘
         if(roll&&s%roll===0&&s%4!==0) clap(t,.05+tense*.1);
@@ -382,7 +382,7 @@ const Snd=(()=>{
   }
   function play(name,arg){
     if(!ac||!on) return; const t=ac.currentTime+.01, F={dest:fx};
-    if(name==='tick') osc(arg?1760:1175,t,.09,{type:'square',vol:.08,cut:4000,...F});
+    if(name==='tick') osc(arg?1320:880,t,.1,{type:'triangle',vol:.12,...F});
     else if(name==='go'){kick(t,1,fx);noise(t,.5,{vol:.12,hp:5000,dest:fx});osc(N(74),t,.35,{type:'square',vol:.07,cut:3000,detune:10,...F})}
     else if(name==='press') osc(N(74),t,.05,{type:'square',vol:.04,cut:2000,...F});
     else if(name==='release') osc(N(62),t,.07,{type:'square',vol:.035,cut:1500,...F});
@@ -390,7 +390,7 @@ const Snd=(()=>{
     else if(name==='lose') osc(N(50),t,.7,{vol:.1,cut:700,glide:N(38),detune:8,...F});
     else if(name==='none') osc(N(57),t,.4,{type:'triangle',vol:.1,...F});
     else if(name==='champ'){
-      [[62,0],[65,.12],[69,.24],[74,.36],[69,.54],[74,.66],[77,.78],[81,.9]].forEach(([m,d])=>osc(N(m),t+d,.3,{vol:.07,cut:5000,detune:10,...F}));
+      [[62,0],[65,.12],[69,.24],[74,.36],[69,.54],[74,.66],[77,.78],[81,.9]].forEach(([m,d])=>osc(N(m),t+d,.3,{vol:.07,cut:3500,detune:10,...F}));
       [74,77,81].forEach(m=>osc(N(m),t+1.1,1.6,{vol:.05,cut:4000,detune:14,attack:.02,rel:.6,...F}));
       kick(t+1.1,1,fx);noise(t+1.1,.8,{vol:.1,hp:6000,dest:fx});
     }
