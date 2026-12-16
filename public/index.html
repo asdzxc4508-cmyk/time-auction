@@ -33,6 +33,15 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
 @media(max-width:480px){header p{display:none}}
 #onlineN{font-weight:700;color:var(--ink)}
 #onlineHome b{color:var(--gold)}
+#conn{cursor:pointer;padding:6px 8px;border-radius:10px}
+#conn:hover{background:#ffffff10}
+header h1{white-space:nowrap}
+@media(max-width:420px){header svg{display:none}header h1{font-size:32px}header{gap:8px}}
+.olist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.olist li{background:#120407;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px}
+.olist li.anon{color:var(--mute)}
+.olist .w-game{color:var(--red)}
+.olist .w-lobby{color:var(--gold)}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 input,select{background:#120407;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px}
@@ -109,6 +118,7 @@ details li{margin:6px 0}
   <button class="btn alt" id="soundB" style="padding:8px 12px;min-height:44px;white-space:nowrap;flex:none" aria-label="소리 크기 바꾸기">소리 작게</button>
   <button class="btn alt" id="rulesB" style="padding:8px 14px;min-height:44px;white-space:nowrap;flex:none">규칙</button>
 </header>
+<div id="olBox" class="card hide"><div class="row" style="justify-content:space-between"><span class="lbl" style="margin:0">지금 접속 중인 사람</span><button class="btn alt" id="olClose" style="min-height:36px;padding:4px 12px">닫기</button></div><ul id="olPop" class="olist"></ul></div>
 
 <!-- 첫 화면 -->
 <section id="home">
@@ -116,6 +126,7 @@ details li{margin:6px 0}
     <div><span class="lbl">이 기기의 지갑</span><strong id="walletC" class="coin">-</strong></div>
     <p id="walletNote" class="note" style="margin:0"></p>
     <p id="onlineHome" class="note" style="margin:0;width:100%"></p>
+    <ul id="olHome" class="olist"></ul>
   </div>
   <div class="card">
     <label class="lbl" for="nm">닉네임</label>
@@ -455,7 +466,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 socket.on('wallet',d=>{if(d&&d.token)store.set('ta-wallet',d.token);W.coins=d.coins;showWallet()});
 socket.on('connect',()=>{
   walletReady=false;
-  socket.emit('hello',{wallet:store.get('ta-wallet')},w=>{
+  socket.emit('hello',{wallet:store.get('ta-wallet'),name:store.get('ta-name')||''},w=>{
     store.set('ta-wallet',w.token); W=w; walletReady=true; showWallet();
     if(w.daily) toast('오늘의 코인 +'+cn(w.daily)+' 도착!');
     afterHello();
@@ -470,7 +481,18 @@ socket.on('online',d=>{
   if(!d||typeof d.online!=='number')return;
   $('onlineN').textContent=cn(d.online)+'명';
   $('onlineHome').innerHTML='지금 <b>'+cn(d.online)+'명</b> 접속 중'+(d.playing?' · 게임 중인 방 <b>'+cn(d.playing)+'개</b>':'');
+  OL=Array.isArray(d.list)?d.list:[]; renderOnline();
 });
+// 접속자 목록: 닉네임 + 지금 어디 있는지
+let OL=[];
+const WH={game:'게임 중',lobby:'대기실',home:'둘러보는 중'};
+function olHtml(){
+  const named=OL.filter(x=>x&&typeof x.n==='string'&&x.n), anon=OL.length-named.length;
+  return named.map(x=>'<li><b>'+esc(x.n)+'</b><small class="tag w-'+(WH[x.w]?x.w:'home')+'">'+(WH[x.w]||WH.home)+'</small></li>').join('')+(anon?'<li class="anon">이름 없는 손님 '+anon+'명</li>':'')||'<li class="anon">아직 아무도 없어요</li>';
+}
+function renderOnline(){const h=olHtml();$('olHome').innerHTML=h;$('olPop').innerHTML=h}
+$('conn').onclick=()=>$('olBox').classList.toggle('hide');
+$('olClose').onclick=()=>$('olBox').classList.add('hide');
 socket.on('disconnect',()=>{$('conn').classList.remove('on');$('connT').textContent='재연결 중…';$('onlineN').textContent='재연결 중…';setHold(false,true)});
 socket.on('state',v=>{S=v;recvAt=performance.now();if(v.myCoins!=null){W.coins=v.myCoins;showWallet()}onState();render()});
 
@@ -480,11 +502,12 @@ function enter(r){
   store.set('ta-session',{code:r.code,token:r.token});
   history.replaceState(null,'','?room='+r.code);
 }
-function nameOk(){const n=$('nm').value.trim();if(!n){$('err').textContent='닉네임을 먼저 입력해 주세요.';$('nm').focus();return null}store.set('ta-name',n);return n}
+function nameOk(){const n=$('nm').value.trim();if(!n){$('err').textContent='닉네임을 먼저 입력해 주세요.';$('nm').focus();return null}store.set('ta-name',n);socket.emit('setname',{name:n});return n}
 $('createB').onclick=()=>{if(!walletReady){$('err').textContent='연결 중이에요. 잠시 후 다시 눌러 주세요.';return}const n=nameOk();if(n)socket.emit('create',{name:n},enter)};
 $('joinB').onclick=()=>{if(!walletReady){$('err').textContent='연결 중이에요. 잠시 후 다시 눌러 주세요.';return}const n=nameOk();if(!n)return;const c=$('codeIn').value.trim().toUpperCase();if(c.length!==4){$('err').textContent='4자리 방 코드를 입력해 주세요.';return}socket.emit('join',{code:c,name:n},enter)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinB').click()});
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter')(urlCode?$('joinB'):$('createB')).click()});
+$('nm').addEventListener('change',()=>{const n=$('nm').value.trim().slice(0,10);if(n){store.set('ta-name',n);socket.emit('setname',{name:n})}});
 
 $('copyB').onclick=async()=>{
   const link=location.origin+'/?room='+S.code;
