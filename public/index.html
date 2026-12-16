@@ -30,7 +30,9 @@ header p{margin:2px 0 0;color:var(--mute);font-size:14px}
 #conn{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
 #conn i{width:9px;height:9px;border-radius:50%;background:#777;display:inline-block}
 #conn.on i{background:#4cd97b}
-@media(max-width:480px){#connT{display:none}header p{font-size:13px}}
+@media(max-width:480px){header p{display:none}}
+#onlineN{font-weight:700;color:var(--ink)}
+#onlineHome b{color:var(--gold)}
 .card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 input,select{background:#120407;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px}
@@ -44,21 +46,77 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 #err{color:var(--gold);font-weight:700;min-height:1.5em}
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.wallet{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wallet strong{font:400 34px/1 "Black Han Sans"}
+#toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);background:var(--gold);color:var(--bg);font-weight:900;padding:12px 20px;border-radius:14px;z-index:10;transition:transform .35s;box-shadow:0 10px 30px #0008;white-space:nowrap}
+#toast.on{transform:translate(-50%,0)}
 #codeIn{text-transform:uppercase;letter-spacing:.2em;font-weight:900;flex:0 1 150px}
 details summary{cursor:pointer;font-weight:700}
 details ol{padding-left:20px;margin:10px 0 0}
 details li{margin:6px 0}
 </style>
 
+<style>
+.rl h3{font:400 22px/1.3 "Black Han Sans";margin:0 0 4px}
+.rl .sum{font-size:18px;font-weight:700;margin:0 0 16px}
+.rl .sum b{color:var(--gold)}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:#120407;border:1px solid var(--line);border-radius:14px;padding:12px}
+.steps .no{font:400 30px/1 "Black Han Sans";color:var(--red);text-align:center;padding-top:2px}
+.steps strong{display:block;font-size:17px}
+.steps span{color:var(--mute);font-size:15px}
+.ex{margin:18px 0 0}
+.ex .t{font-weight:700;margin:0 0 8px}
+.exr{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.exr .b{height:26px;border-radius:6px;background:#6b2430;display:flex;align-items:center;padding:0 8px;white-space:nowrap;font-weight:700}
+.exr.w .b{background:var(--gold);color:var(--bg)}
+.ex .res{margin:10px 0 0;font-size:15px}
+.tips{margin:16px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+.tips li{margin:5px 0}
+.tips b{color:var(--ink)}
+</style>
+<template id="rulesTpl">
+<div class="rl">
+  <h3>이렇게 해요</h3>
+  <p class="sum">버튼을 <b>제일 오래 누르고 있는 사람</b>이 이겨요.<br>대신 누르고 있는 만큼 <b>내 시간이 줄어요.</b></p>
+  <ol class="steps">
+    <li><span class="no">1</span><div><strong>시간을 받아요</strong><span>모두 똑같은 시간을 받아요 (보통 3분, 방장이 정해요). 게임 끝날 때까지 다시 안 채워지니까 아껴 써야 해요.</span></div></li>
+    <li><span class="no">2</span><div><strong>다 같이 꾹 눌러요</strong><span>모두 누르고 있으면 5초를 세요. 이번 판은 쉬고 싶다면 이때 손을 떼세요. 시간이 안 줄어요.</span></div></li>
+    <li><span class="no">3</span><div><strong>버텨요</strong><span>5초가 지나면 누르고 있는 동안 내 시간이 줄어요. 마지막까지 누르고 있는 한 명이 1승!</span></div></li>
+    <li><span class="no">+</span><div><strong>코인 걸기 (참가비가 있을 때)</strong><span>게임을 시작할 때 모두 같은 참가비를 내고, <b>최종 1등이 전부</b> 가져가요. 코인이 모자란 사람이 있으면 모두 그 사람 코인만큼만 내요 (올인). 코인은 매일 처음 접속하면 1,000씩 들어와요 (5,000 이상이면 없음). 실제 돈은 아니에요.</span></div></li>
+  </ol>
+  <div class="ex">
+    <p class="t">예시: 3명이 한 판</p>
+    <div class="exr"><span>민수</span><div class="b" style="width:40%">4초에 손 뗌</div></div>
+    <div class="exr"><span>지영</span><div class="b" style="width:80%">8초에 손 뗌</div></div>
+    <div class="exr w"><span>철수</span><div class="b" style="width:80%">8초, 혼자 남아서 승리</div></div>
+    <p class="res">지영이 손을 떼는 순간 철수 혼자 남아서 <b>철수 1승</b>.<br>시간은 각자 버틴 만큼 줄어요: 민수 −4초, 지영 −8초, 철수 −8초.</p>
+  </div>
+  <ul class="tips">
+    <li>남이 아직 누르고 있는지, 시간이 얼마나 남았는지는 <b>안 보여요.</b> 눈치 싸움이에요.</li>
+    <li>매 판 이기려고 하면 시간이 금방 바닥나요. <b>이길 판만 골라서</b> 세게 가세요.</li>
+    <li>마지막 두 사람이 <b>0.1초 안에 같이 떼면 무승부</b>예요. 그 판은 승자가 없어요.</li>
+    <li>시간이 0이 되면 그 뒤로는 구경만 해요.</li>
+    <li>모든 라운드가 끝나면 <b>승리가 제일 많은 사람이 우승.</b> 같으면 시간을 많이 남긴 사람이 이겨요.</li>
+  </ul>
+</div>
+</template>
 <div class="wrap">
 <header>
   <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true"><path d="M5 3h36M5 55h36" stroke="#f2c14e" stroke-width="4" stroke-linecap="round"/><path d="M9 5c0 14 14 18 14 24S9 39 9 53h28c0-14-14-18-14-24S37 19 37 5z" fill="none" stroke="#f6ebe6" stroke-width="3"/><path d="M14 49c3-6 6-9 9-10 3 1 6 4 9 10z" fill="#e5243b"/><path d="M15 12h16c-2 5-6 8-8 9-2-1-6-4-8-9z" fill="#e5243b" opacity=".55"/></svg>
   <div><h1>시간 <b>경매</b></h1><p>가장 오래 버틴 사람이 라운드를 가져간다</p></div>
-  <span id="conn"><i></i><span id="connT">연결 중…</span></span>
+  <span id="conn" title="지금 접속 중인 사람"><i></i><span id="onlineN">-</span><span id="connT" class="hide">연결 중…</span></span>
+  <button class="btn alt" id="soundB" style="padding:8px 12px;min-height:44px;white-space:nowrap;flex:none" aria-label="소리 크기 바꾸기">소리 작게</button>
+  <button class="btn alt" id="rulesB" style="padding:8px 14px;min-height:44px;white-space:nowrap;flex:none">규칙</button>
 </header>
 
 <!-- 첫 화면 -->
 <section id="home">
+  <div class="card wallet">
+    <div><span class="lbl">이 기기의 지갑</span><strong id="walletC" class="coin">-</strong></div>
+    <p id="walletNote" class="note" style="margin:0"></p>
+    <p id="onlineHome" class="note" style="margin:0;width:100%"></p>
+  </div>
   <div class="card">
     <label class="lbl" for="nm">닉네임</label>
     <input id="nm" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off" style="width:100%">
@@ -70,19 +128,7 @@ details li{margin:6px 0}
     </div>
     <p id="err"></p>
   </div>
-  <div class="card">
-    <details open><summary>규칙</summary>
-      <ol>
-        <li>모두 같은 시간(기본 3분)을 들고 시작해요. 이 시간은 게임 내내 다시 채워지지 않아요.</li>
-        <li>라운드마다 모두 버튼을 <b>누르고 있으면</b> 5초 카운트다운이 시작돼요. 카운트다운 중에 손을 떼면 시간 소모 없이 이번 라운드를 포기해요.</li>
-        <li>카운트다운이 끝나면 경매 시작. 누르고 있는 동안 내 시간이 줄어들어요.</li>
-        <li><b>마지막까지 버틴 한 명</b>이 라운드 승리. 끝까지 남은 사람들이 동시에 손을 떼면 승자는 없어요.</li>
-        <li>누가 아직 버티는지, 남의 남은 시간이 얼마인지는 보이지 않아요. 라운드가 끝나면 승자와 참가 인원만 공개돼요.</li>
-        <li>시간이 0이 되면 자동으로 손이 떨어지고 이후 라운드에는 참가할 수 없어요.</li>
-        <li>최종 승리 수가 가장 많은 사람이 우승. 같으면 남은 시간이 많은 사람이 이겨요.</li>
-      </ol>
-    </details>
-  </div>
+  <div class="card" id="rulesHome"></div>
 </section>
 
 <style>
@@ -110,11 +156,16 @@ small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
       <div><label class="lbl" for="selR">라운드</label>
         <select id="selR"><option>5</option><option>7</option><option>10</option><option>13</option><option>19</option></select></div>
       <div><label class="lbl" for="selT">각자 가진 시간</label>
-        <select id="selT"><option value="60">1분</option><option value="120">2분</option><option value="180">3분</option><option value="300">5분</option><option value="600">10분</option></select></div>
+        <select id="selT"><option value="30">30초</option><option value="60">1분</option><option value="120">2분</option><option value="180">3분</option><option value="300">5분</option><option value="600">10분</option></select></div>
+      <div><label class="lbl" for="selB">참가비 (1등이 전부)</label>
+        <select id="selB"><option value="0">없음</option><option value="100">100</option><option value="500">500</option><option value="1000">1,000</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option></select></div>
       <button class="btn" id="startB" style="margin-left:auto;align-self:flex-end">게임 시작</button>
     </div>
+    <p class="note" id="potPrev" style="color:var(--ink)"></p>
     <p class="note" id="lobbyNote"></p>
+    <p class="note">코인은 게임 안에서만 쓰는 점수예요. 실제 돈과는 아무 관련이 없어요. 매일 처음 접속하면 1,000코인이 들어와요 (5,000코인 이상이면 그날은 없음).</p>
   </div>
+  <div class="card" style="text-align:center"><p style="margin:0 0 10px;font-weight:700">처음 하는 사람이 있으면 시작 전에 같이 읽어 보세요</p><button class="btn" id="rulesB2">규칙 보기 (1분)</button></div>
   <div class="row" style="justify-content:center;margin-top:14px"><button class="btn alt" id="leaveB">방 나가기</button></div>
 </section>
 
@@ -125,6 +176,11 @@ small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
 .top small{display:block;color:var(--mute);font-size:13px}
 .top strong{font-size:22px;font-variant-numeric:tabular-nums}
 #myT{color:var(--gold)}
+.coin{color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.coin::before{content:"";display:inline-block;width:.85em;height:.85em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe38a,#d99a1c);box-shadow:inset 0 0 0 2px #a8700f;margin-right:4px;vertical-align:-.08em}
+.coin.sm{font-size:13px;font-weight:700}
+#pot{margin:6px 0 0;color:var(--mute);min-height:1.5em}
+#pot b{color:var(--gold)}
 .stage{position:relative;margin:30px auto 8px;width:min(78vw,280px);aspect-ratio:1}
 #cdNum{position:absolute;inset:-36px 0 auto;font:400 28px "Black Han Sans";color:var(--gold);pointer-events:none}
 #holdB{width:100%;height:100%;border-radius:50%;border:10px solid var(--gold);background:radial-gradient(circle at 35% 30%,#ff5a6b,var(--red) 45%,#8d0d1e);box-shadow:0 14px 0 #5c0812,0 24px 50px #000a;font:400 clamp(26px,7vw,34px)/1.15 "Black Han Sans";cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .08s,box-shadow .08s}
@@ -137,6 +193,10 @@ small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
 #board li{background:#120407;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px}
 #board li.off{opacity:.45}
 #board b{color:var(--gold)}
+#board li{align-items:center}
+#board li>span:first-child{overflow-wrap:anywhere}
+#board li>span:last-child{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+small.tag{white-space:nowrap}
 .log{list-style:none;padding:0;margin:0;text-align:left;font-size:14px;color:var(--mute)}
 .log li{padding:5px 0;border-bottom:1px solid var(--line)}
 .log li:last-child{border:0}
@@ -150,15 +210,17 @@ small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
   <div class="top">
     <div><small>라운드</small><strong id="rnd">-</strong></div>
     <div><small>내 남은 시간</small><strong id="myT">-</strong></div>
-    <div><small>내 승리</small><strong id="myW">0</strong></div>
+    <div><small>내 코인</small><strong id="myC" class="coin">0</strong></div>
   </div>
   <div class="stage">
     <div id="cdNum"></div>
     <button id="holdB" disabled>누르고<br>버티기<span>PC는 스페이스바</span></button>
   </div>
+  <p id="pot"></p>
   <p id="status"></p>
   <div class="card"><span class="lbl">승리 현황 (남은 시간은 비공개)</span><ul id="board"></ul></div>
   <div class="card"><span class="lbl">라운드 기록</span><ul class="log" id="log"></ul></div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="btn alt" id="leaveB3">게임에서 나가기</button></div>
 </section>
 
 <style>
@@ -175,23 +237,198 @@ small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
 <!-- 결과 -->
 <section id="end" class="hide">
   <h2>우승 <b id="champ"></b></h2>
+  <p id="bonusNote" style="text-align:center;font-weight:700;margin:4px 0 0"></p>
   <div class="card"><ul id="rank"></ul>
-    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="againB">대기실로</button></div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="againB">대기실로</button><button class="btn alt" id="leaveB2">방 나가기</button></div>
     <p class="note" id="endNote" style="text-align:center"></p>
   </div>
   <div class="card"><span class="lbl">라운드 기록</span><ul class="log" id="log2"></ul></div>
 </section>
 </div>
 
+<style>
+#dlg{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#dlg .card{max-width:360px;width:100%;text-align:center}
+#dlg p{margin:0 0 16px;font-weight:700}
+</style>
+<style>
+#rdlg{position:fixed;inset:0;background:#000c;z-index:8;overflow-y:auto;padding:16px}
+#rdlg .card{max-width:600px;margin:20px auto}
+</style>
+<div id="rdlg" class="hide" role="dialog" aria-modal="true" aria-label="규칙"><div class="card"><div id="rulesPop"></div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="rclose">알겠어요</button></div></div></div>
+<div id="toast" role="status"></div>
+<div id="dlg" class="hide"><div class="card"><p id="dlgT"></p><div class="row" style="justify-content:center"><button class="btn alt" id="dlgNo">취소</button><button class="btn" id="dlgYes">나가기</button></div></div></div>
+
+<script>
+/* 시간 경매 사운드: 음원 파일 없이 Web Audio로 직접 연주하는 일렉트로닉 BGM과 효과음 (자체 작곡) */
+const Snd=(()=>{
+  let ac=null,master,bus,duck,filt,fx,mode='off',want='lobby',step=0,next=0,timer=null,bidAt=0,nb=null;
+  // 음량 단계: 끔 / 작게 / 보통 / 크게 (기본: 작게)
+  const LV=[0,.18,.32,.5], LN=['소리 끔','소리 작게','소리 보통','소리 크게'];
+  let lv=1; try{const x=localStorage.getItem('ta-sound-lv');if(x!=null)lv=Math.max(0,Math.min(3,+x||0));else if(localStorage.getItem('ta-sound')==='off')lv=0}catch(e){}
+  let on=lv>0;
+  const N=m=>440*Math.pow(2,(m-69)/12);
+  // D단조 진행: Dm - B♭ - Gm - A (자체 작곡 패턴)
+  const ROOT=[38,34,43,45];
+  const CH=[[62,65,69],[58,62,65],[55,58,62],[57,61,64]];
+  const LEAD=[0,2,1,2, 0,2,1,3, 0,2,1,2, 3,2,1,0];   // 코드음 순서 (16분음표)
+  function init(){
+    if(ac) return;
+    const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+    ac=new C();
+    const comp=ac.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4; comp.connect(ac.destination);
+    master=ac.createGain(); master.gain.value=LV[lv]; master.connect(comp);
+    filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; filt.Q.value=2; filt.connect(master);
+    duck=ac.createGain(); duck.connect(filt);           // 킥에 맞춰 출렁이는 신스 (사이드체인 느낌)
+    bus=ac.createGain(); bus.gain.value=.55; bus.connect(filt); // 킥, 하이햇 (덕킹 안 받음)
+    fx=ac.createGain(); fx.gain.value=.9; fx.connect(master);
+    timer=setInterval(sched,25);
+  }
+  function unlock(){ init(); if(ac&&ac.state!=='running') ac.resume().catch(()=>{}) }
+  function osc(f,t,d,{type='sawtooth',vol=.1,dest=duck,attack=.004,cut=0,q=1,detune=0,glide=0,rel=0}={}){
+    const g=ac.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+attack);
+    g.gain.setValueAtTime(vol,t+Math.max(attack,d-rel)); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    let out=g;
+    if(cut){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(cut*2.5,t);fl.frequency.exponentialRampToValueAtTime(cut,t+Math.min(d,.25));fl.connect(g);out=fl}
+    const vs=detune?[-detune,detune]:[0];
+    vs.forEach(dt=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=dt;
+      if(glide)o.frequency.exponentialRampToValueAtTime(glide,t+d);o.connect(out);o.start(t);o.stop(t+d+.05)});
+    g.connect(dest);
+  }
+  function noise(t,d,{vol=.08,hp=7000,dest=bus,bp=0}={}){
+    if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(); s.buffer=nb;
+    f.type=bp?'bandpass':'highpass'; f.frequency.value=bp||hp; if(bp)f.Q.value=1.2;
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+d+.02);
+  }
+  function kick(t,v=.9,dest=bus){
+    osc(160,t,.22,{type:'sine',vol:v,glide:42,dest,attack:.002});
+    noise(t,.015,{vol:.15,hp:3000,dest});
+    // 사이드체인: 킥이 칠 때 신스를 눌렀다가 풀어준다
+    if(dest===bus){duck.gain.cancelScheduledValues(t);duck.gain.setValueAtTime(.25,t);duck.gain.linearRampToValueAtTime(1,t+.18)}
+  }
+  const clap=(t,v=.22)=>{noise(t,.12,{vol:v,bp:1400});noise(t+.012,.1,{vol:v*.7,bp:1600})};
+  const hat=(t,open,v=.07)=>noise(t,open?.11:.03,{vol:v,hp:open?7500:9000});
+
+  function bpmNow(){
+    if(mode==='bid') return Math.min(168,128+(performance.now()-bidAt)/1000*1.2);
+    return 128;
+  }
+  // 8마디 구성 (자체 작곡). 16분음표 패턴: 1 = 침
+  const BASS=[1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,1,0];          // 싱코페이션 베이스
+  const OCT =[0,0,0,12,0,0,0,0, 0,0,0,12,0,12,0,0];
+  // 리드 리프: [스텝, 코드음 번호, 옥타브]. 앞 2마디는 질문, 뒤 2마디는 대답
+  const RIFF=[
+    [[0,0,0],[3,1,0],[6,2,0],[8,1,0],[10,2,0],[11,0,1],[14,2,0]],
+    [[0,2,0],[2,1,0],[3,2,0],[6,0,1],[8,2,0],[11,1,0],[12,0,0]],
+    [[0,0,0],[3,1,0],[6,2,0],[8,0,1],[9,1,1],[10,0,1],[14,2,0]],
+    [[0,1,0],[3,2,0],[4,0,1],[6,2,0],[8,1,0],[10,0,0],[12,2,0],[14,1,1]],
+  ];
+  function sched(){
+    if(!ac||mode==='off') return;
+    while(next<ac.currentTime+.12){
+      const sp=60/bpmNow()/4, s=step%16, bar8=Math.floor(step/16)%8, bar=bar8%4, t=next, ch=CH[bar], r=ROOT[bar];
+      const el=(performance.now()-bidAt)/1000;
+      if(mode==='lobby'){
+        const fill=bar8===7&&s>=8;                       // 8마디째 후반: 필인
+        if(s%4===0&&!(fill&&s>=12)) kick(t);
+        if((s===4||s===12)&&!fill) clap(t);
+        if(fill) clap(t,.06+(s-8)*.02);                    // 스네어 롤 필인
+        if(s===15&&bar8===7) noise(t,.4,{vol:.12,hp:3000}); // 다음 마디 들어가기 전 휙
+        if(s%2===1) hat(t,s%4===3,s%4===3?.07:.05); else hat(t,false,.025);
+        if(BASS[s]) osc(N(r+OCT[s]),t,sp*1.3,{vol:.17,cut:500+(OCT[s]?300:0),q:7,detune:6});
+        if(bar8>=2) for(const [st,ci,o] of RIFF[bar]) if(st===s) osc(N(ch[ci]+12+o*12),t,sp*(st%4===2?1:1.8),{type:'square',vol:.05,cut:3200,q:3,detune:9});
+        if(s===0&&bar8%2===0) osc(N(ch[0]),t,sp*30,{vol:.03,attack:.3,cut:1600,detune:14,rel:.5});
+        if(s===0&&bar8===0) noise(t,1.2,{vol:.07,hp:4000});   // 크래시
+      }else if(mode==='ready'){
+        if(s===0||s===3||s===8||s===11) kick(t,s%8?.5:.75);  // 두근-두근
+        hat(t,false,s%2?.03:.015);
+        if(s%2===0) osc(N(r),t,sp*1.2,{vol:.1,cut:260,q:6,detune:6});
+        if(s===0&&bar===0) osc(N(r+36),t,sp*60,{type:'square',vol:.018,attack:1.5,cut:1200,detune:12});
+      }else if(mode==='bid'){
+        const tense=Math.min(1,el/30), bb=Math.floor(step/32)%2;   // 2마디마다 D ↔ E♭ (반음 긴장)
+        const root=38+bb;
+        if(s%4===0) kick(t);
+        if(s===4||s===12) clap(t,.2);
+        osc(N(root+(s%4===2?12:0)),t,sp*.9,{vol:.13,cut:420+tense*1500,q:8,detune:7});  // 16분 굴러가는 베이스
+        if(s%4===2||s===7||s===15) { const st=bb?[63,67,70]:[62,65,69]; st.forEach(m=>osc(N(m+12),t,sp*.8,{type:'square',vol:.03+tense*.015,cut:1800+tense*4000,q:2,detune:10})); } // 엇박 스탭
+        hat(t,s%4===2,.03+tense*.04);
+        const roll=el<10?0:el<20?4:el<30?2:1;            // 오래 버틸수록 스네어가 촘촘
+        if(roll&&s%roll===0&&s%4!==0) clap(t,.05+tense*.1);
+        if(s===0&&Math.floor(step/16)%8===0) noise(t,1.4,{vol:.06+tense*.06,hp:4000}); // 8마디마다 크래시
+        if(s===0&&Math.floor(step/16)%4===3) noise(t,sp*16,{vol:.04+tense*.05,hp:2500}); // 라이저
+      }
+      next+=sp; step++;
+    }
+  }
+  function setFilter(m){
+    const t=ac.currentTime; filt.frequency.cancelScheduledValues(t);
+    if(m==='ready'){filt.frequency.setTargetAtTime(900,t,.3)}
+    else if(m==='bid'){filt.frequency.setValueAtTime(900,t);filt.frequency.exponentialRampToValueAtTime(12000,t+40)}
+    else filt.frequency.setTargetAtTime(9000,t,.2);
+  }
+  function setMode(m){
+    want=m; if(!ac) return;
+    if(m===mode) return;
+    mode=m; step=0; next=ac.currentTime+.05; setFilter(m);
+    if(m==='bid') bidAt=performance.now();
+  }
+  function play(name,arg){
+    if(!ac||!on) return; const t=ac.currentTime+.01, F={dest:fx};
+    if(name==='tick') osc(arg?1760:1175,t,.09,{type:'square',vol:.08,cut:4000,...F});
+    else if(name==='go'){kick(t,1,fx);noise(t,.5,{vol:.12,hp:5000,dest:fx});osc(N(74),t,.35,{type:'square',vol:.07,cut:3000,detune:10,...F})}
+    else if(name==='press') osc(N(74),t,.05,{type:'square',vol:.04,cut:2000,...F});
+    else if(name==='release') osc(N(62),t,.07,{type:'square',vol:.035,cut:1500,...F});
+    else if(name==='win') [62,65,69,74,77].forEach((m,i)=>osc(N(m),t+i*.07,.4,{vol:.06,cut:4000,detune:10,...F}));
+    else if(name==='lose') osc(N(50),t,.7,{vol:.1,cut:700,glide:N(38),detune:8,...F});
+    else if(name==='none') osc(N(57),t,.4,{type:'triangle',vol:.1,...F});
+    else if(name==='champ'){
+      [[62,0],[65,.12],[69,.24],[74,.36],[69,.54],[74,.66],[77,.78],[81,.9]].forEach(([m,d])=>osc(N(m),t+d,.3,{vol:.07,cut:5000,detune:10,...F}));
+      [74,77,81].forEach(m=>osc(N(m),t+1.1,1.6,{vol:.05,cut:4000,detune:14,attack:.02,rel:.6,...F}));
+      kick(t+1.1,1,fx);noise(t+1.1,.8,{vol:.1,hp:6000,dest:fx});
+    }
+    else if(name==='end') [69,65,62,57].forEach((m,i)=>osc(N(m),t+i*.2,.45,{type:'triangle',vol:.1,...F}));
+  }
+  function setLevel(n){
+    lv=n; const was=on; on=lv>0; try{localStorage.setItem('ta-sound-lv',String(lv))}catch(e){}
+    if(on) unlock();
+    if(master) master.gain.setTargetAtTime(LV[lv],ac.currentTime,.05);
+    if(on&&!was&&ac){const m=want;mode='';setMode(m)}
+  }
+  const first=()=>{ if(on){unlock();const m=want;mode='';setMode(m)} removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true) };
+  addEventListener('pointerdown',first,true); addEventListener('keydown',first,true);
+  // 버튼 한 번 누를 때마다 끔 → 작게 → 보통 → 크게 → 끔
+  return {mode:setMode,play,toggle:()=>setLevel((lv+1)%4),isOn:()=>on,label:()=>LN[lv]};
+})();
+</script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=ms=>{ms=Math.max(0,ms||0);const s=ms/1000,m=Math.floor(s/60);return m+':'+(s%60).toFixed(1).padStart(4,'0')};
+const cn=n=>Number(n||0).toLocaleString('ko-KR');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let S=null, recvAt=0, hold=false, lastKey='';
+let S=null, recvAt=0, hold=false, lastKey='', lastCd='';
+const sb=$('soundB'); const sLabel=()=>sb.textContent=Snd.label(); sLabel();
+sb.onclick=()=>{Snd.toggle();sLabel()};
+// 단계별 음악과 효과음 (내 화면 상황만 따라감: 남이 손 뗀 건 소리로도 알 수 없음)
+function soundFor(g){
+  if(g.ph==='ready') Snd.mode('ready');
+  else if(g.ph==='cd') Snd.mode('off');
+  else if(g.ph==='bid'){Snd.mode('bid');Snd.play('go')}
+  else if(g.ph==='res'){Snd.mode('off');const w=g.res&&g.res.w;Snd.play(w===S.me?'win':w?'lose':'none')}
+  else if(g.ph==='end'){Snd.mode('off');const top=g.payout?g.payout.pid:[...g.order].sort((a,c)=>(g.win[c]||0)-(g.win[a]||0)||(((g.banks||{})[c]||0)-((g.banks||{})[a]||0)))[0];Snd.play(top===S.me?'champ':'end')}
+}
+const tplR=document.getElementById('rulesTpl');
+$('rulesHome').appendChild(tplR.content.cloneNode(true));
+$('rulesPop').appendChild(tplR.content.cloneNode(true));
+const openRules=()=>{setHold(false);$('rdlg').classList.remove('hide');$('rdlg').scrollTop=0;$('rclose').focus({preventScroll:true})};
+$('rulesB').onclick=openRules;$('rulesB2').onclick=openRules;
+$('rclose').onclick=()=>$('rdlg').classList.add('hide');
+$('rdlg').addEventListener('click',e=>{if(e.target.id==='rdlg')$('rdlg').classList.add('hide')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('rdlg').classList.add('hide')});
 const socket=io({transports:['websocket','polling']});
 
 const saved=store.get('ta-name'); if(saved) $('nm').value=saved;
@@ -199,13 +436,33 @@ const urlCode=(new URLSearchParams(location.search).get('room')||'').toUpperCase
 if(urlCode) $('codeIn').value=urlCode;
 
 /* ---------- 연결 ---------- */
+let walletReady=false, W={coins:null};
+function showWallet(){
+  $('walletC').textContent=W.coins==null?'-':cn(W.coins);
+  $('walletNote').textContent=W.daily?'오늘의 코인 +'+cn(W.daily)+' 받았어요!':(W.coins>=W.cap?'5,000코인 이상이라 오늘은 지급이 없어요.':'매일 처음 접속하면 1,000코인이 들어와요.');
+}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),3200)}
+socket.on('wallet',d=>{if(d&&d.token)store.set('ta-wallet',d.token);W.coins=d.coins;showWallet()});
 socket.on('connect',()=>{
+  walletReady=false;
+  socket.emit('hello',{wallet:store.get('ta-wallet')},w=>{
+    store.set('ta-wallet',w.token); W=w; walletReady=true; showWallet();
+    if(w.daily) toast('오늘의 코인 +'+cn(w.daily)+' 도착!');
+    afterHello();
+  });
+});
+function afterHello(){
   $('conn').classList.add('on');$('connT').textContent='온라인';
   const sess=store.get('ta-session');
   if(sess&&sess.code&&(!urlCode||urlCode===sess.code)) socket.emit('join',{code:sess.code,token:sess.token},r=>{if(!r.ok){store.del('ta-session');S=null;render()}});
+}
+socket.on('online',d=>{
+  if(!d||typeof d.online!=='number')return;
+  $('onlineN').textContent=cn(d.online)+'명';
+  $('onlineHome').innerHTML='지금 <b>'+cn(d.online)+'명</b> 접속 중'+(d.playing?' · 게임 중인 방 <b>'+cn(d.playing)+'개</b>':'');
 });
-socket.on('disconnect',()=>{$('conn').classList.remove('on');$('connT').textContent='재연결 중…';setHold(false,true)});
-socket.on('state',v=>{S=v;recvAt=performance.now();onState();render()});
+socket.on('disconnect',()=>{$('conn').classList.remove('on');$('connT').textContent='재연결 중…';$('onlineN').textContent='재연결 중…';setHold(false,true)});
+socket.on('state',v=>{S=v;recvAt=performance.now();if(v.myCoins!=null){W.coins=v.myCoins;showWallet()}onState();render()});
 
 function enter(r){
   if(!r.ok){$('err').textContent=r.error||'실패했어요.';return}
@@ -214,8 +471,8 @@ function enter(r){
   history.replaceState(null,'','?room='+r.code);
 }
 function nameOk(){const n=$('nm').value.trim();if(!n){$('err').textContent='닉네임을 먼저 입력해 주세요.';$('nm').focus();return null}store.set('ta-name',n);return n}
-$('createB').onclick=()=>{const n=nameOk();if(n)socket.emit('create',{name:n},enter)};
-$('joinB').onclick=()=>{const n=nameOk();if(!n)return;const c=$('codeIn').value.trim().toUpperCase();if(c.length!==4){$('err').textContent='4자리 방 코드를 입력해 주세요.';return}socket.emit('join',{code:c,name:n},enter)};
+$('createB').onclick=()=>{if(!walletReady){$('err').textContent='연결 중이에요. 잠시 후 다시 눌러 주세요.';return}const n=nameOk();if(n)socket.emit('create',{name:n},enter)};
+$('joinB').onclick=()=>{if(!walletReady){$('err').textContent='연결 중이에요. 잠시 후 다시 눌러 주세요.';return}const n=nameOk();if(!n)return;const c=$('codeIn').value.trim().toUpperCase();if(c.length!==4){$('err').textContent='4자리 방 코드를 입력해 주세요.';return}socket.emit('join',{code:c,name:n},enter)};
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinB').click()});
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter')(urlCode?$('joinB'):$('createB')).click()});
 
@@ -224,17 +481,22 @@ $('copyB').onclick=async()=>{
   try{await navigator.clipboard.writeText(link);$('copyB').textContent='복사됨!'}catch(e){$('copyB').textContent='아래 주소를 복사하세요'}
   setTimeout(()=>$('copyB').textContent='초대 링크 복사',1800);
 };
-$('selR').onchange=$('selT').onchange=()=>socket.emit('settings',{R:+$('selR').value,T:+$('selT').value});
+$('selR').onchange=$('selT').onchange=$('selB').onchange=()=>socket.emit('settings',{R:+$('selR').value,T:+$('selT').value,B:+$('selB').value});
+
 $('startB').onclick=()=>socket.emit('start',null,r=>{if(!r.ok)$('lobbyNote').textContent=r.error});
-$('leaveB').onclick=()=>{socket.emit('leave');store.del('ta-session');S=null;history.replaceState(null,'','/');render()};
-$('againB').onclick=()=>{if(S&&S.host===S.me)socket.emit('lobby');else{$('endNote').textContent='방장이 대기실로 돌아가면 다음 게임을 시작할 수 있어요.'}};
+function leave(){Snd.mode('lobby');setHold(false,true);socket.emit('leave');store.del('ta-session');S=null;lastKey='';history.replaceState(null,'','/');render()}
+function ask(text,yes){$('dlgT').textContent=text;$('dlg').classList.remove('hide');$('dlgYes').onclick=()=>{$('dlg').classList.add('hide');yes()};$('dlgNo').onclick=()=>$('dlg').classList.add('hide')}
+$('leaveB').onclick=leave;
+$('leaveB2').onclick=leave;
+$('leaveB3').onclick=()=>ask(S&&S.host===S.me?'나가면 다른 사람이 방장을 이어받고 게임은 계속돼요. 나갈까요?':'게임 중간에 나가면 다시 들어올 수 없어요. 나갈까요?',leave);
+$('againB').onclick=()=>{if(S&&S.host===S.me)socket.emit('lobby')};
 
 /* ---------- 버튼 ---------- */
 const hb=$('holdB');
 function setHold(v,silent){
   v=!!v; if(v===hold) return; hold=v;
   hb.classList.toggle('down',v);
-  if(!silent) socket.emit('hold',v);
+  if(!silent){ socket.emit('hold',v); Snd.play(v?'press':'release'); }
   render();
 }
 hb.addEventListener('pointerdown',e=>{if(hb.disabled)return;e.preventDefault();try{hb.setPointerCapture(e.pointerId)}catch(_){}setHold(true)});
@@ -248,16 +510,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setHold(fal
 /* ---------- 상태 처리 ---------- */
 function onState(){
   const g=S&&S.game;
-  if(!g){ if(hold) setHold(false,true); return }
+  if(!g){ if(hold) setHold(false,true); Snd.mode('lobby'); lastKey=''; return }
   const k=g.id+'/'+g.r+'/'+g.ph;
   if(k!==lastKey){
-    lastKey=k;
+    lastKey=k; soundFor(g);
     if(g.ph==='res'){$('status').classList.remove('flash');void $('status').offsetWidth;$('status').classList.add('flash')}
   }
   // 서버가 이미 나를 뺐으면 버튼도 뗀다
   if(hold&&(g.ph==='res'||g.ph==='end'||((g.ph==='cd'||g.ph==='bid')&&!g.inRound)||(g.ph==='bid'&&!g.stillIn))) setHold(false,true);
 }
-const nameOf=pid=>{const p=S.players.find(x=>x.pid===pid);return p?p.name:'(나간 사람)'};
+const nameOf=pid=>{const p=S.players.find(x=>x.pid===pid);if(p)return p.name;const n=S.game&&S.game.names&&S.game.names[pid];return n?n+' (나감)':'(나간 사람)'};
 const elNow=()=>S.game.el+(performance.now()-recvAt);
 
 function render(){
@@ -273,19 +535,24 @@ function render(){
     $('linkOut').textContent=location.origin+'/?room='+S.code;
     const on=S.players.filter(p=>p.on).length;
     $('pcount').textContent='· '+on+'명';
-    $('plist').innerHTML=S.players.map(p=>'<li class="'+(p.pid===S.me?'me ':'')+(p.on?'':'off')+'">'+esc(p.name)+(p.pid===S.host?'<small class="tag">방장</small>':'')+(p.pid===S.me?'<small class="tag">나</small>':'')+'</li>').join('');
-    $('selR').value=S.settings.R;$('selT').value=S.settings.T;
-    $('selR').disabled=$('selT').disabled=!isHost;
+    $('plist').innerHTML=S.players.map(p=>'<li class="'+(p.pid===S.me?'me ':'')+(p.on?'':'off')+'">'+esc(p.name)+(p.pid===S.host?'<small class="tag">방장</small>':'')+(p.pid===S.me?'<small class="tag">나</small>':'')+' <span class="coin">'+cn(p.coins)+'</span></li>').join('');
+    $('selR').value=S.settings.R;$('selT').value=S.settings.T;$('selB').value=S.settings.B;
+    $('selR').disabled=$('selT').disabled=$('selB').disabled=!isHost;
+
     $('startB').classList.toggle('hide',!isHost);
-    $('startB').disabled=on<2;
-    $('lobbyNote').textContent=isHost?(on<2?'친구에게 초대 링크나 방 코드를 보내세요. 2명부터 시작할 수 있어요.':'모두 모였으면 시작하세요. 4~8명이 가장 재밌어요.'):'방장이 게임을 시작할 때까지 기다려 주세요.';
+    const min=S.minPlayers||3;
+    const payN=S.players.filter(p=>p.on&&(!S.settings.B||p.coins>0)),entry=S.settings.B&&payN.length?Math.min(S.settings.B,...payN.map(p=>p.coins)):0;
+    $('potPrev').innerHTML=S.settings.B?'예상 상금 <span class="coin">'+cn(entry*payN.length)+'</span> (1인당 '+cn(entry)+(entry<S.settings.B?', 올인 기준':'')+' × '+payN.length+'명) · 1등이 전부':'참가비 없음 · 코인은 안 움직여요';
+    $('startB').disabled=on<min;
+    $('lobbyNote').textContent=isHost?(on<min?'친구에게 초대 링크나 방 코드를 보내세요. '+min+'명부터 시작할 수 있어요 (지금 '+on+'명).':'모두 모였으면 시작하세요. 4~8명이 가장 재밌어요.'):(on<min?min+'명이 모이면 방장이 시작할 수 있어요 (지금 '+on+'명).':'방장이 게임을 시작할 때까지 기다려 주세요.');
     return;
   }
   if(g.ph==='end') return renderEnd();
   $('rnd').textContent=g.r+' / '+g.R;
-  $('myW').textContent=g.inGame?(g.win[S.me]||0):'-';
-  $('board').innerHTML=g.order.map(pid=>{const p=S.players.find(x=>x.pid===pid);return '<li class="'+(p&&p.on?'':'off')+(pid===S.me?' me':'')+'"><span>'+esc(nameOf(pid))+(pid===S.host?'<small class="tag">방장</small>':'')+'</span><b>'+(g.win[pid]||0)+'승</b></li>'}).join('');
-  $('log').innerHTML=[...g.log].reverse().map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가</li>').join('')||'<li>아직 기록이 없어요</li>';
+  $('myC').textContent=cn(S.myCoins);
+  $('pot').innerHTML=g.pot?'상금 <b class="coin">'+cn(g.pot)+'</b> · 최종 1등이 전부 · 1인당 '+cn(g.entry)+(g.entry<g.stake?' (올인 기준)':''):'';
+  $('board').innerHTML=g.order.map(pid=>{const p=S.players.find(x=>x.pid===pid);return '<li class="'+(p&&p.on?'':'off')+(pid===S.me?' me':'')+'"><span>'+esc(nameOf(pid))+(pid===S.host?'<small class="tag">방장</small>':'')+'</span><span><b>'+(g.win[pid]||0)+'승</b>'+'</span></li>'}).join('');
+  $('log').innerHTML=[...g.log].reverse().map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가'+'</li>').join('')||'<li>아직 기록이 없어요</li>';
   const can=g.inGame&&g.myBank>0&&(g.ph==='ready'||(g.ph==='cd'&&g.inRound));
   hb.disabled=!can&&!hold;
 }
@@ -293,10 +560,13 @@ function renderEnd(){
   const g=S.game,b=g.banks||{};
   const rows=[...g.order].sort((a,c)=>(g.win[c]||0)-(g.win[a]||0)||((b[c]||0)-(b[a]||0)));
   $('champ').textContent=rows[0]?nameOf(rows[0]):'';
-  $('rank').innerHTML=rows.map((pid,i)=>'<li><span class="n">'+(i+1)+'</span><span>'+esc(nameOf(pid))+(pid===S.me?' (나)':'')+'</span><span class="s">'+(g.win[pid]||0)+'승 · 남은 '+fmt(b[pid])+'</span></li>').join('');
-  $('log2').innerHTML=g.log.map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가</li>').join('');
+  $('rank').innerHTML=rows.map((pid,i)=>'<li><span class="n">'+(i+1)+'</span><span>'+esc(nameOf(pid))+(pid===S.me?' (나)':'')+'</span><span class="s">'+(g.win[pid]||0)+'승 · 남은 '+fmt(b[pid])+(g.stake?'<br><span class="coin sm">'+cn((S.players.find(x=>x.pid===pid)||{}).coins)+'</span>':'')+'</span></li>').join('');
+  $('bonusNote').innerHTML=(g.payout?esc(nameOf(g.payout.pid))+' 님이 상금 <span class="coin">'+cn(g.payout.coins)+'</span>을 가져갔어요'+(g.payout.pid===S.me?'!':''):'')+(g.early?'<br><small style="font-weight:400;color:var(--mute)">참가할 수 있는 사람이 1명뿐이라 '+g.r+'라운드에서 일찍 끝났어요.</small>':'');
+  $('log2').innerHTML=g.log.map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가'+'</li>').join('');
   const isHost=S.host===S.me;
-  $('againB').textContent=isHost?'대기실로 (다시 하기)':'대기실로';
+  $('againB').textContent=isHost?'한 판 더 (대기실로)':'방장 기다리기';
+  $('againB').classList.toggle('alt',!isHost);
+  $('endNote').textContent=isHost?'한 판 더를 누르면 남아 있는 사람 모두 대기실로 돌아가요.':'방장이 한 판 더를 누르면 대기실로 돌아가요. 그만하려면 방 나가기.';
 }
 
 /* ---------- 매 프레임: 타이머와 안내 문구 ---------- */
@@ -309,7 +579,7 @@ function frame(){
   if(bidding&&left<=0) setHold(false);
   $('myT').textContent=g.inGame?fmt(left):'관전';
   let st='',sub='',cd='';
-  if(!g.inGame){st='관전 중이에요';sub='다음 게임부터 참가할 수 있어요'}
+  if(!g.inGame){st='관전 중이에요';sub=g.stake&&!S.myCoins?'코인이 없어서 이번 게임은 구경해요. 내일 다시 들어오면 코인이 들어와요':'다음 게임부터 참가할 수 있어요'}
   else if(g.myBank<=0&&g.ph!=='res'){st='시간을 모두 썼어요';sub='남은 라운드는 지켜보세요'}
   else if(g.ph==='ready'){
     st=hold?'다른 참가자를 기다리는 중…':'버튼을 눌러서 준비하세요';
@@ -324,12 +594,13 @@ function frame(){
     else{st=g.inRound?'이번 라운드에서 빠졌어요':'이번 라운드는 쉬어요';sub='결과를 기다리는 중'}
   }else if(g.ph==='res'){
     const w=g.res&&g.res.w;
-    st=w?(w===S.me?'라운드 승리!':esc(nameOf(w))+' 님이 가져갔어요'):'승자 없음 (동시에 손을 뗐거나 아무도 참가 안 함)';
+    st=w?(w===S.me?'라운드 승리!':esc(nameOf(w))+' 님이 가져갔어요'):'승자 없음 (동시에 뗐거나 아무도 참가 안 함)';
     sub=(g.res?g.res.n:0)+'명 참가 · '+(g.r>=g.R?'곧 최종 결과':'다음 라운드 준비');
   }
   const html=st+(sub?'<small>'+sub+'</small>':'');
   if($('status').dataset.h!==html){$('status').dataset.h=html;$('status').innerHTML=html}
   $('cdNum').textContent=cd;
+  if(cd&&cd!==lastCd) Snd.play('tick',cd==='1'); lastCd=cd;
 }
 requestAnimationFrame(frame);
 render();
