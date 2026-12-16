@@ -256,6 +256,7 @@ function endGame(room) {
   }
   publishCoins(room);
   g.ph = 'end'; g.t = now();
+  scheduleOnline();
   room.players.forEach((p) => (p.hold = false));
   return true;
 }
@@ -362,7 +363,16 @@ function onlineStats() {
     if (!on) continue;
     if (r.game && r.game.ph !== 'end') { playing++; players += on; }
   }
-  return { online: io.engine.clientsCount, playing, players };
+  // 접속 중인 사람 목록 (닉네임 + 지금 어디 있는지). 방 코드는 공개하지 않는다
+  const list = [];
+  for (const s of io.sockets.sockets.values()) {
+    const where = typeof s.data.where === 'function' ? s.data.where() : 'home';
+    list.push({ n: s.data.name || '', w: where });
+    if (list.length >= 60) break;
+  }
+  const rank = { game: 0, lobby: 1, home: 2 };
+  list.sort((a, b) => rank[a.w] - rank[b.w] || (a.n ? 0 : 1) - (b.n ? 0 : 1));
+  return { online: io.engine.clientsCount, playing, players, list };
 }
 function scheduleOnline() {
   if (onlineTimer) return;
@@ -373,6 +383,8 @@ setInterval(scheduleOnline, 15000);
 
 io.on('connection', (socket) => {
   let room = null, me = null, wallet = null;
+  socket.data.name = '';
+  socket.data.where = () => (room ? (room.game && room.game.ph !== 'end' ? 'game' : 'lobby') : 'home');
   socket.emit('online', onlineStats());
   scheduleOnline();
   socket.on('disconnect', scheduleOnline);
@@ -381,6 +393,7 @@ io.on('connection', (socket) => {
   // 접속하자마자 기기에 저장된 지갑 토큰을 보낸다
   socket.on('hello', (d = {}, ack) => {
     wallet = loadWallet(d.wallet);
+    socket.data.name = cleanName(d.name); scheduleOnline();
     const got = applyDaily(wallet);
     typeof ack === 'function' && ack({
       token: walletToken(wallet), coins: wallet.coins, daily: got,
@@ -393,6 +406,7 @@ io.on('connection', (socket) => {
   function attach(r, p) {
     room = r; me = p;
     socket.join(r.code);
+    socket.data.name = p.name; scheduleOnline();
   }
 
   socket.on('create', (d = {}, ack) => {
@@ -432,10 +446,16 @@ io.on('connection', (socket) => {
     broadcast(r);
   });
 
+  // 방에 들어가기 전 첫 화면에서 닉네임을 입력하면 접속자 목록에 반영
+  socket.on('setname', (d = {}) => {
+    const nn = cleanName(d.name);
+    if (!me && nn !== socket.data.name) { socket.data.name = nn; scheduleOnline(); }
+  });
+
   socket.on('rename', (d = {}) => {
     if (!me) return;
     const nn = cleanName(d.name); if (!nn) return;
-    me.name = nn; broadcast(room);
+    me.name = nn; socket.data.name = nn; broadcast(room); scheduleOnline();
   });
 
   socket.on('settings', (d = {}) => {
@@ -451,7 +471,7 @@ io.on('connection', (socket) => {
     if (room.game && room.game.ph !== 'end') return fail(ack, '이미 게임 중이에요.');
     if (connectedPlayers(room).length < MIN_PLAYERS) return fail(ack, `${MIN_PLAYERS}명 이상 있어야 시작할 수 있어요.`);
     if (payers(room).length < MIN_PLAYERS) return fail(ack, `참가비를 낼 코인이 있는 사람이 ${MIN_PLAYERS}명 이상이어야 해요. 판돈을 '없음'으로 하거나 내일 코인을 받고 하세요.`);
-    startGame(room);
+    startGame(room); scheduleOnline();
     ok(ack);
     broadcast(room);
   });
@@ -475,7 +495,7 @@ io.on('connection', (socket) => {
 
   socket.on('lobby', () => {
     if (!room || room.hostId !== me.pid || !room.game || room.game.ph !== 'end') return;
-    room.game = null;
+    room.game = null; scheduleOnline();
     broadcast(room);
   });
 
@@ -484,7 +504,7 @@ io.on('connection', (socket) => {
     const r = room;
     r.players.delete(me.pid);
     socket.leave(r.code);
-    room = null; me = null;
+    room = null; me = null; scheduleOnline();
     if (r.players.size === 0) rooms.delete(r.code);
     else { ensureHost(r); advance(r); broadcast(r); }
   });
