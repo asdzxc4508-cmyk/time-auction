@@ -1,0 +1,18 @@
+{
+  "name": "time-auction",
+  "version": "1.0.0",
+  "description": "시간 경매 — 실시간 멀티플레이 웹게임",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  }
+}

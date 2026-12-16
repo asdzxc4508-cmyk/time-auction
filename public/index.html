@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간 경매</title>
+<meta name="description" content="친구들과 폰이나 PC로 접속해서 하는 실시간 두뇌 서바이벌 게임. 가장 오래 버틴 사람이 라운드를 가져간다.">
+<meta property="og:title" content="시간 경매 — 같이 할 사람?">
+<meta property="og:description" content="버튼을 누르고 가장 오래 버틴 사람이 이기는 실시간 눈치 게임">
+<meta name="theme-color" content="#16060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16060a;--bg2:#250b11;--line:#4a1a22;--ink:#f6ebe6;--mute:#b99a9a;--red:#e5243b;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#3a0d16 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:20px 0 8px}
+header h1{font-size:clamp(36px,9vw,52px)}
+header h1 b{color:var(--red);font-weight:400}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+#conn{margin-left:auto;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#conn i{width:9px;height:9px;border-radius:50%;background:#777;display:inline-block}
+#conn.on i{background:#4cd97b}
+@media(max-width:480px){#connT{display:none}header p{font-size:13px}}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select{background:#120407;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px}
+input{flex:1 1 160px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--red);border:0;border-radius:12px;padding:12px 20px;min-height:48px;font-weight:900;cursor:pointer}
+.btn.alt{background:transparent;border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.lbl{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+#err{color:var(--gold);font-weight:700;min-height:1.5em}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+#codeIn{text-transform:uppercase;letter-spacing:.2em;font-weight:900;flex:0 1 150px}
+details summary{cursor:pointer;font-weight:700}
+details ol{padding-left:20px;margin:10px 0 0}
+details li{margin:6px 0}
+</style>
+
+<div class="wrap">
+<header>
+  <svg width="46" height="58" viewBox="0 0 46 58" aria-hidden="true"><path d="M5 3h36M5 55h36" stroke="#f2c14e" stroke-width="4" stroke-linecap="round"/><path d="M9 5c0 14 14 18 14 24S9 39 9 53h28c0-14-14-18-14-24S37 19 37 5z" fill="none" stroke="#f6ebe6" stroke-width="3"/><path d="M14 49c3-6 6-9 9-10 3 1 6 4 9 10z" fill="#e5243b"/><path d="M15 12h16c-2 5-6 8-8 9-2-1-6-4-8-9z" fill="#e5243b" opacity=".55"/></svg>
+  <div><h1>시간 <b>경매</b></h1><p>가장 오래 버틴 사람이 라운드를 가져간다</p></div>
+  <span id="conn"><i></i><span id="connT">연결 중…</span></span>
+</header>
+
+<!-- 첫 화면 -->
+<section id="home">
+  <div class="card">
+    <label class="lbl" for="nm">닉네임</label>
+    <input id="nm" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off" style="width:100%">
+    <div class="row" style="margin-top:12px"><button class="btn" id="createB" style="flex:1">방 만들기</button></div>
+    <div class="or">또는 친구 방에 들어가기</div>
+    <div class="row">
+      <input id="codeIn" maxlength="4" placeholder="코드" autocomplete="off" inputmode="latin">
+      <button class="btn alt" id="joinB" style="flex:1">참가</button>
+    </div>
+    <p id="err"></p>
+  </div>
+  <div class="card">
+    <details open><summary>규칙</summary>
+      <ol>
+        <li>모두 같은 시간(기본 3분)을 들고 시작해요. 이 시간은 게임 내내 다시 채워지지 않아요.</li>
+        <li>라운드마다 모두 버튼을 <b>누르고 있으면</b> 5초 카운트다운이 시작돼요. 카운트다운 중에 손을 떼면 시간 소모 없이 이번 라운드를 포기해요.</li>
+        <li>카운트다운이 끝나면 경매 시작. 누르고 있는 동안 내 시간이 줄어들어요.</li>
+        <li><b>마지막까지 버틴 한 명</b>이 라운드 승리. 끝까지 남은 사람들이 동시에 손을 떼면 승자는 없어요.</li>
+        <li>누가 아직 버티는지, 남의 남은 시간이 얼마인지는 보이지 않아요. 라운드가 끝나면 승자와 참가 인원만 공개돼요.</li>
+        <li>시간이 0이 되면 자동으로 손이 떨어지고 이후 라운드에는 참가할 수 없어요.</li>
+        <li>최종 승리 수가 가장 많은 사람이 우승. 같으면 남은 시간이 많은 사람이 이겨요.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<style>
+.code{font:400 clamp(44px,12vw,64px)/1 "Black Han Sans";letter-spacing:.12em;color:var(--gold)}
+#plist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+#plist li{background:#120407;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700}
+#plist li.off{opacity:.45}
+.me{border-color:var(--gold)!important;color:var(--gold)}
+small.tag{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
+</style>
+
+<!-- 대기실 -->
+<section id="lobby" class="hide">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><span class="lbl">방 코드</span><div class="code" id="codeOut">----</div></div>
+      <div class="row"><button class="btn" id="copyB">초대 링크 복사</button></div>
+    </div>
+    <p class="note" id="linkOut" style="word-break:break-all"></p>
+    <span class="lbl" style="margin-top:14px">참가자 <span id="pcount"></span></span>
+    <ul id="plist"></ul>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div><label class="lbl" for="selR">라운드</label>
+        <select id="selR"><option>5</option><option>7</option><option>10</option><option>13</option><option>19</option></select></div>
+      <div><label class="lbl" for="selT">각자 가진 시간</label>
+        <select id="selT"><option value="60">1분</option><option value="120">2분</option><option value="180">3분</option><option value="300">5분</option><option value="600">10분</option></select></div>
+      <button class="btn" id="startB" style="margin-left:auto;align-self:flex-end">게임 시작</button>
+    </div>
+    <p class="note" id="lobbyNote"></p>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="btn alt" id="leaveB">방 나가기</button></div>
+</section>
+
+<style>
+#game{text-align:center}
+.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.top div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+.top small{display:block;color:var(--mute);font-size:13px}
+.top strong{font-size:22px;font-variant-numeric:tabular-nums}
+#myT{color:var(--gold)}
+.stage{position:relative;margin:30px auto 8px;width:min(78vw,280px);aspect-ratio:1}
+#cdNum{position:absolute;inset:-36px 0 auto;font:400 28px "Black Han Sans";color:var(--gold);pointer-events:none}
+#holdB{width:100%;height:100%;border-radius:50%;border:10px solid var(--gold);background:radial-gradient(circle at 35% 30%,#ff5a6b,var(--red) 45%,#8d0d1e);box-shadow:0 14px 0 #5c0812,0 24px 50px #000a;font:400 clamp(26px,7vw,34px)/1.15 "Black Han Sans";cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .08s,box-shadow .08s}
+#holdB.down{transform:translateY(10px);box-shadow:0 4px 0 #5c0812,0 0 70px #e5243b99}
+#holdB:disabled{filter:grayscale(.85) brightness(.6);cursor:not-allowed}
+#holdB span{display:block;font:700 14px "Noto Sans KR";opacity:.85;margin-top:6px}
+#status{min-height:60px;font-size:18px;font-weight:700;margin:14px 0 0}
+#status small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+#board{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;text-align:left}
+#board li{background:#120407;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px}
+#board li.off{opacity:.45}
+#board b{color:var(--gold)}
+.log{list-style:none;padding:0;margin:0;text-align:left;font-size:14px;color:var(--mute)}
+.log li{padding:5px 0;border-bottom:1px solid var(--line)}
+.log li:last-child{border:0}
+.log b{color:var(--ink)}
+.flash{animation:fl .7s}
+@keyframes fl{from{background:#e5243b55}to{background:transparent}}
+</style>
+
+<!-- 게임 -->
+<section id="game" class="hide">
+  <div class="top">
+    <div><small>라운드</small><strong id="rnd">-</strong></div>
+    <div><small>내 남은 시간</small><strong id="myT">-</strong></div>
+    <div><small>내 승리</small><strong id="myW">0</strong></div>
+  </div>
+  <div class="stage">
+    <div id="cdNum"></div>
+    <button id="holdB" disabled>누르고<br>버티기<span>PC는 스페이스바</span></button>
+  </div>
+  <p id="status"></p>
+  <div class="card"><span class="lbl">승리 현황 (남은 시간은 비공개)</span><ul id="board"></ul></div>
+  <div class="card"><span class="lbl">라운드 기록</span><ul class="log" id="log"></ul></div>
+</section>
+
+<style>
+#end h2{font-size:clamp(32px,8vw,46px);text-align:center;margin:18px 0 6px}
+#end h2 b{color:var(--gold);font-weight:400}
+#rank{list-style:none;padding:0;margin:0}
+#rank li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+#rank li:first-child{color:var(--gold);font-size:19px}
+#rank .n{font:400 24px "Black Han Sans"}
+#rank .s{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+#rank li:first-child .s{color:var(--gold)}
+</style>
+
+<!-- 결과 -->
+<section id="end" class="hide">
+  <h2>우승 <b id="champ"></b></h2>
+  <div class="card"><ul id="rank"></ul>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="againB">대기실로</button></div>
+    <p class="note" id="endNote" style="text-align:center"></p>
+  </div>
+  <div class="card"><span class="lbl">라운드 기록</span><ul class="log" id="log2"></ul></div>
+</section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{ms=Math.max(0,ms||0);const s=ms/1000,m=Math.floor(s/60);return m+':'+(s%60).toFixed(1).padStart(4,'0')};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+let S=null, recvAt=0, hold=false, lastKey='';
+const socket=io({transports:['websocket','polling']});
+
+const saved=store.get('ta-name'); if(saved) $('nm').value=saved;
+const urlCode=(new URLSearchParams(location.search).get('room')||'').toUpperCase().slice(0,4);
+if(urlCode) $('codeIn').value=urlCode;
+
+/* ---------- 연결 ---------- */
+socket.on('connect',()=>{
+  $('conn').classList.add('on');$('connT').textContent='온라인';
+  const sess=store.get('ta-session');
+  if(sess&&sess.code&&(!urlCode||urlCode===sess.code)) socket.emit('join',{code:sess.code,token:sess.token},r=>{if(!r.ok){store.del('ta-session');S=null;render()}});
+});
+socket.on('disconnect',()=>{$('conn').classList.remove('on');$('connT').textContent='재연결 중…';setHold(false,true)});
+socket.on('state',v=>{S=v;recvAt=performance.now();onState();render()});
+
+function enter(r){
+  if(!r.ok){$('err').textContent=r.error||'실패했어요.';return}
+  $('err').textContent='';
+  store.set('ta-session',{code:r.code,token:r.token});
+  history.replaceState(null,'','?room='+r.code);
+}
+function nameOk(){const n=$('nm').value.trim();if(!n){$('err').textContent='닉네임을 먼저 입력해 주세요.';$('nm').focus();return null}store.set('ta-name',n);return n}
+$('createB').onclick=()=>{const n=nameOk();if(n)socket.emit('create',{name:n},enter)};
+$('joinB').onclick=()=>{const n=nameOk();if(!n)return;const c=$('codeIn').value.trim().toUpperCase();if(c.length!==4){$('err').textContent='4자리 방 코드를 입력해 주세요.';return}socket.emit('join',{code:c,name:n},enter)};
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinB').click()});
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')(urlCode?$('joinB'):$('createB')).click()});
+
+$('copyB').onclick=async()=>{
+  const link=location.origin+'/?room='+S.code;
+  try{await navigator.clipboard.writeText(link);$('copyB').textContent='복사됨!'}catch(e){$('copyB').textContent='아래 주소를 복사하세요'}
+  setTimeout(()=>$('copyB').textContent='초대 링크 복사',1800);
+};
+$('selR').onchange=$('selT').onchange=()=>socket.emit('settings',{R:+$('selR').value,T:+$('selT').value});
+$('startB').onclick=()=>socket.emit('start',null,r=>{if(!r.ok)$('lobbyNote').textContent=r.error});
+$('leaveB').onclick=()=>{socket.emit('leave');store.del('ta-session');S=null;history.replaceState(null,'','/');render()};
+$('againB').onclick=()=>{if(S&&S.host===S.me)socket.emit('lobby');else{$('endNote').textContent='방장이 대기실로 돌아가면 다음 게임을 시작할 수 있어요.'}};
+
+/* ---------- 버튼 ---------- */
+const hb=$('holdB');
+function setHold(v,silent){
+  v=!!v; if(v===hold) return; hold=v;
+  hb.classList.toggle('down',v);
+  if(!silent) socket.emit('hold',v);
+  render();
+}
+hb.addEventListener('pointerdown',e=>{if(hb.disabled)return;e.preventDefault();try{hb.setPointerCapture(e.pointerId)}catch(_){}setHold(true)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>hb.addEventListener(t,()=>setHold(false)));
+hb.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('game').classList.contains('hide')&&document.activeElement.tagName!=='INPUT'){e.preventDefault();if(!hb.disabled)setHold(true)}});
+addEventListener('keyup',e=>{if(e.code==='Space')setHold(false)});
+addEventListener('blur',()=>setHold(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setHold(false)});
+
+/* ---------- 상태 처리 ---------- */
+function onState(){
+  const g=S&&S.game;
+  if(!g){ if(hold) setHold(false,true); return }
+  const k=g.id+'/'+g.r+'/'+g.ph;
+  if(k!==lastKey){
+    lastKey=k;
+    if(g.ph==='res'){$('status').classList.remove('flash');void $('status').offsetWidth;$('status').classList.add('flash')}
+  }
+  // 서버가 이미 나를 뺐으면 버튼도 뗀다
+  if(hold&&(g.ph==='res'||g.ph==='end'||((g.ph==='cd'||g.ph==='bid')&&!g.inRound)||(g.ph==='bid'&&!g.stillIn))) setHold(false,true);
+}
+const nameOf=pid=>{const p=S.players.find(x=>x.pid===pid);return p?p.name:'(나간 사람)'};
+const elNow=()=>S.game.el+(performance.now()-recvAt);
+
+function render(){
+  const g=S&&S.game;
+  $('home').classList.toggle('hide',!!S);
+  $('lobby').classList.toggle('hide',!S||!!g);
+  $('game').classList.toggle('hide',!g||g.ph==='end');
+  $('end').classList.toggle('hide',!g||g.ph!=='end');
+  if(!S) return;
+  const isHost=S.host===S.me;
+  if(!g){
+    $('codeOut').textContent=S.code;
+    $('linkOut').textContent=location.origin+'/?room='+S.code;
+    const on=S.players.filter(p=>p.on).length;
+    $('pcount').textContent='· '+on+'명';
+    $('plist').innerHTML=S.players.map(p=>'<li class="'+(p.pid===S.me?'me ':'')+(p.on?'':'off')+'">'+esc(p.name)+(p.pid===S.host?'<small class="tag">방장</small>':'')+(p.pid===S.me?'<small class="tag">나</small>':'')+'</li>').join('');
+    $('selR').value=S.settings.R;$('selT').value=S.settings.T;
+    $('selR').disabled=$('selT').disabled=!isHost;
+    $('startB').classList.toggle('hide',!isHost);
+    $('startB').disabled=on<2;
+    $('lobbyNote').textContent=isHost?(on<2?'친구에게 초대 링크나 방 코드를 보내세요. 2명부터 시작할 수 있어요.':'모두 모였으면 시작하세요. 4~8명이 가장 재밌어요.'):'방장이 게임을 시작할 때까지 기다려 주세요.';
+    return;
+  }
+  if(g.ph==='end') return renderEnd();
+  $('rnd').textContent=g.r+' / '+g.R;
+  $('myW').textContent=g.inGame?(g.win[S.me]||0):'-';
+  $('board').innerHTML=g.order.map(pid=>{const p=S.players.find(x=>x.pid===pid);return '<li class="'+(p&&p.on?'':'off')+(pid===S.me?' me':'')+'"><span>'+esc(nameOf(pid))+(pid===S.host?'<small class="tag">방장</small>':'')+'</span><b>'+(g.win[pid]||0)+'승</b></li>'}).join('');
+  $('log').innerHTML=[...g.log].reverse().map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가</li>').join('')||'<li>아직 기록이 없어요</li>';
+  const can=g.inGame&&g.myBank>0&&(g.ph==='ready'||(g.ph==='cd'&&g.inRound));
+  hb.disabled=!can&&!hold;
+}
+function renderEnd(){
+  const g=S.game,b=g.banks||{};
+  const rows=[...g.order].sort((a,c)=>(g.win[c]||0)-(g.win[a]||0)||((b[c]||0)-(b[a]||0)));
+  $('champ').textContent=rows[0]?nameOf(rows[0]):'';
+  $('rank').innerHTML=rows.map((pid,i)=>'<li><span class="n">'+(i+1)+'</span><span>'+esc(nameOf(pid))+(pid===S.me?' (나)':'')+'</span><span class="s">'+(g.win[pid]||0)+'승 · 남은 '+fmt(b[pid])+'</span></li>').join('');
+  $('log2').innerHTML=g.log.map(l=>'<li>R'+l.r+' · '+(l.w?'<b>'+esc(nameOf(l.w))+'</b> 승리':'승자 없음')+' · '+l.n+'명 참가</li>').join('');
+  const isHost=S.host===S.me;
+  $('againB').textContent=isHost?'대기실로 (다시 하기)':'대기실로';
+}
+
+/* ---------- 매 프레임: 타이머와 안내 문구 ---------- */
+function frame(){
+  requestAnimationFrame(frame);
+  const g=S&&S.game; if(!g||g.ph==='end') return;
+  const el=elNow();
+  const bidding=g.ph==='bid'&&g.stillIn&&hold;
+  const left=bidding?g.myBank-el:g.myBank;
+  if(bidding&&left<=0) setHold(false);
+  $('myT').textContent=g.inGame?fmt(left):'관전';
+  let st='',sub='',cd='';
+  if(!g.inGame){st='관전 중이에요';sub='다음 게임부터 참가할 수 있어요'}
+  else if(g.myBank<=0&&g.ph!=='res'){st='시간을 모두 썼어요';sub='남은 라운드는 지켜보세요'}
+  else if(g.ph==='ready'){
+    st=hold?'다른 참가자를 기다리는 중…':'버튼을 눌러서 준비하세요';
+    if(g.firstHoldEl!=null){const w=Math.ceil((g.readyTimeoutMs-(g.firstHoldEl+performance.now()-recvAt))/1000);sub=w>0?w+'초 뒤에는 누른 사람끼리 시작해요':'곧 시작해요'}
+    else sub='모두 누르고 있으면 카운트다운이 시작돼요';
+  }else if(g.ph==='cd'){
+    cd=Math.max(1,Math.ceil((g.cdMs-el)/1000))+'';
+    if(g.inRound&&hold){st='카운트다운';sub='지금 손을 떼면 시간 소모 없이 이번 라운드 포기'}
+    else{st='이번 라운드는 쉬어요';sub='결과를 기다리는 중'}
+  }else if(g.ph==='bid'){
+    if(bidding){st='버티는 중… 내 시간이 줄고 있어요';sub='마지막 한 명이 되면 승리'}
+    else{st=g.inRound?'이번 라운드에서 빠졌어요':'이번 라운드는 쉬어요';sub='결과를 기다리는 중'}
+  }else if(g.ph==='res'){
+    const w=g.res&&g.res.w;
+    st=w?(w===S.me?'라운드 승리!':esc(nameOf(w))+' 님이 가져갔어요'):'승자 없음 (동시에 손을 뗐거나 아무도 참가 안 함)';
+    sub=(g.res?g.res.n:0)+'명 참가 · '+(g.r>=g.R?'곧 최종 결과':'다음 라운드 준비');
+  }
+  const html=st+(sub?'<small>'+sub+'</small>':'');
+  if($('status').dataset.h!==html){$('status').dataset.h=html;$('status').innerHTML=html}
+  $('cdNum').textContent=cd;
+}
+requestAnimationFrame(frame);
+render();
+}
+</script>
+</body>
+</html>
