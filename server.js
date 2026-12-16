@@ -21,6 +21,12 @@ const DAILY_CAP = 5000;     // 이만큼 이상 있으면 그날은 지급 안 �
 const COIN_SECRET = process.env.COIN_SECRET || (console.warn('⚠ COIN_SECRET 환경변수가 없어요. 서버가 재시작되면 모든 지갑이 초기화돼요.'), crypto.randomBytes(32).toString('hex'));
 
 const app = express();
+app.set('trust proxy', true);
+// 검색엔진용: robots.txt와 sitemap.xml (주소는 접속한 도메인을 따라감. 고정하려면 SITE_URL 환경 변수)
+const siteUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nAllow: /\n\nSitemap: ${siteUrl(req)}/sitemap.xml\n`));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl(req)}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n`));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_, res) => res.send('ok'));
 const server = http.createServer(app);
