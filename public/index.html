@@ -302,7 +302,8 @@ const Snd=(()=>{
     ac=new C();
     const comp=ac.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4; comp.connect(ac.destination);
     master=ac.createGain(); master.gain.value=LV[lv]; master.connect(comp);
-    filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; filt.Q.value=.7; filt.connect(master);
+    filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=9000; filt.Q.value=.7;
+    const mg=ac.createGain(); mg.gain.value=.5; filt.connect(mg); mg.connect(master); // 배경음악만 절반으로 (효과음은 그대로)
     duck=ac.createGain(); duck.connect(filt);           // 킥에 맞춰 출렁이는 신스 (사이드체인 느낌)
     bus=ac.createGain(); bus.gain.value=.55; bus.connect(filt); // 킥, 하이햇 (덕킹 안 받음)
     fx=ac.createGain(); fx.gain.value=.9; fx.connect(master);
